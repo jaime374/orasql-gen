@@ -1,0 +1,40 @@
+{
+  "name": "orasql-gen",
+  "version": "0.1.0",
+  "description": "CLI para generar sentencias SQL automáticamente a partir de tablas Oracle 12+",
+  "main": "dist/index.js",
+  "bin": {
+    "orasql-gen": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "oracle",
+    "sql",
+    "cli",
+    "generator",
+    "insert",
+    "oracle12",
+    "database"
+  ],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "commander": "^15.0.0",
+    "inquirer": "^14.0.2",
+    "oracledb": "^6.10.0",
+    "sql-formatter": "^15.8.2"
+  },
+  "devDependencies": {
+    "@types/inquirer": "^9.0.10",
+    "@types/node": "^26.1.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^7.0.2"
+  }
+}

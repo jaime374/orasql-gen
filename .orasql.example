@@ -1,0 +1,12 @@
+{
+  "host": "localhost",
+  "port": 1521,
+  "sid": "ORCL",
+  "serviceName": "mi_servicio.dominio.com",
+  "user": "my_user",
+  "password": "my_password",
+  "schema": "MY_SCHEMA",
+  "instantClientDir": "/usr/local/lib/oracle/instantclient_18_1"
+}
+
+// Nota: usa "sid" o "serviceName", no ambos.

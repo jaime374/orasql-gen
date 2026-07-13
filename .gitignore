@@ -1,0 +1,19 @@
+node_modules/
+dist/
+
+# Credenciales Oracle (NUNCA subir)
+.orasql
+*.orasql
+
+# Archivos SQL generados localmente
+*.sql
+
+# Logs y temporales
+*.log
+.DS_Store
+
+# Historial y perfiles locales
+.orasql-gen/
+
+# Archivos de plan generados por Warp
+orasql-gen*.md
