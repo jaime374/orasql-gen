@@ -60,9 +60,9 @@ orasql-gen schemas
 Busca en qué schema está una tabla específica:
 
 ```bash
-orasql-gen schemas --tabla USUARIO
-# Tabla "USUARIO" encontrada en:
-#   DESINSC  (filas aprox: 1024)
+orasql-gen schemas --tabla CLIENTES
+# Tabla "CLIENTES" encontrada en:
+#   APP_SCHEMA  (filas aprox: 5000)
 ```
 
 Actualiza `"schema"` en tu `.orasql` con el valor encontrado.
@@ -70,62 +70,102 @@ Actualiza `"schema"` en tu `.orasql` con el valor encontrado.
 ### Paso 5 — Inspeccionar una tabla
 
 ```bash
-orasql-gen inspect USUARIO
+orasql-gen inspect CLIENTES
 ```
 
-Verás la estructura completa: columnas, tipos, si es nullable, PKs, FKs y secuencias detectadas automáticamente.
+Verás la estructura completa: columnas, tipos, si es nullable, PKs, FKs y secuencias detectadas automáticamente:
+
+```
+Tabla: APP_SCHEMA.CLIENTES
+────────────────────────────────────────────────────────────────────────────
+Columna                       Tipo            Null  Flags
+────────────────────────────────────────────────────────────────────────────
+ID_CLIENTE                    NUMBER(10)      NO    [PK] [SEQ:SEQ_CLIENTES]
+NOMBRE                        VARCHAR2(100)   NO
+EMAIL                         VARCHAR2(200)   YES
+FECHA_ALTA                    DATE            NO    [DEFAULT:SYSDATE]
+ACTIVO                        NUMBER(1)       NO    [DEFAULT:1]
+────────────────────────────────────────────────────────────────────────────
+Total: 5 columnas
+```
 
 ### Paso 6 — Generar tu primer INSERT
 
 ```bash
-orasql-gen gen insert USUARIO
+orasql-gen gen insert CLIENTES
+```
+
+Resultado:
+
+```sql
+-- INSERT generado para APP_SCHEMA.CLIENTES
+INSERT INTO APP_SCHEMA.CLIENTES (
+  ID_CLIENTE,
+  NOMBRE,
+  EMAIL,
+  FECHA_ALTA,
+  ACTIVO
+) VALUES (
+  SEQ_CLIENTES.NEXTVAL,  -- PK
+  /* ':NOMBRE' (VARCHAR2 max 100) */,
+  NULL,
+  SYSDATE  -- default,
+  1  -- default
+);
 ```
 
 El resultado incluye:
-- `SEQ_USUARIO.NEXTVAL` en columnas PK con secuencia detectada
-- `SYSDATE` en columnas de fecha
+- `SEQ_CLIENTES.NEXTVAL` detectado automáticamente para la PK
+- `SYSDATE` y valores por defecto del schema aplicados
 - Placeholders claros para cada campo requerido
-- Comentarios indicando FKs y relaciones
+- `NULL` en campos opcionales
 
 ### Paso 7 — Generar INSERTs con tablas relacionadas
 
 Cuando necesitas insertar en múltiples tablas relacionadas, usa `--related`. El CLI detecta las FKs y ordena los INSERTs automáticamente:
 
 ```bash
-orasql-gen gen insert USUARIO --related USUARIOROL
+orasql-gen gen insert CLIENTES --related PEDIDOS
 ```
 
 Salida:
+
 ```sql
--- INSERT generado para DESINSC.USUARIO
-INSERT INTO DESINSC.USUARIO (
-  CONTROLUSUARIO,
+-- INSERT generado para APP_SCHEMA.CLIENTES
+INSERT INTO APP_SCHEMA.CLIENTES (
+  ID_CLIENTE,
   NOMBRE,
-  ...
+  EMAIL,
+  FECHA_ALTA,
+  ACTIVO
 ) VALUES (
-  SEQ_USUARIO.NEXTVAL,  -- PK
-  /* 'NOMBRE' (VARCHAR2) */,
-  ...
+  SEQ_CLIENTES.NEXTVAL,  -- PK
+  /* ':NOMBRE' (VARCHAR2 max 100) */,
+  NULL,
+  SYSDATE  -- default,
+  1  -- default
 );
 
--- INSERT generado para DESINSC.USUARIOROL
-INSERT INTO DESINSC.USUARIOROL (
-  CONTROLUSUARIOROL,
-  CONTROLUSUARIO,
-  IDROL
+-- INSERT generado para APP_SCHEMA.PEDIDOS
+INSERT INTO APP_SCHEMA.PEDIDOS (
+  ID_PEDIDO,
+  ID_CLIENTE,
+  FECHA_PEDIDO,
+  TOTAL
 ) VALUES (
-  SEQ_USUARIOROL.NEXTVAL,  -- PK
-  /* :CONTROLUSUARIO — FK → USUARIO.CONTROLUSUARIO */,
-  /* :IDROL (NUMBER) */
+  SEQ_PEDIDOS.NEXTVAL,  -- PK
+  /* :ID_CLIENTE — FK → CLIENTES.ID_CLIENTE */,
+  SYSDATE  -- default,
+  /* :TOTAL (NUMBER) */
 );
 
--- Tablas en orden de inserción: USUARIO → USUARIOROL
+-- Tablas en orden de inserción: CLIENTES → PEDIDOS
 ```
 
 ### Paso 8 — Copiar al portapapeles y pegar en tu cliente SQL
 
 ```bash
-orasql-gen gen insert USUARIO --related USUARIOROL --clipboard
+orasql-gen gen insert CLIENTES --related PEDIDOS --clipboard
 # ✓ SQL copiado al portapapeles.
 ```
 
@@ -135,11 +175,11 @@ Pega directamente en SQL Developer, DBeaver, Toad o cualquier cliente SQL y reem
 
 ```bash
 # 1. Ver la estructura de las tablas involucradas
-orasql-gen inspect USUARIO
-orasql-gen inspect USUARIOROL
+orasql-gen inspect CLIENTES
+orasql-gen inspect PEDIDOS
 
 # 2. Generar el script completo (SELECT + INSERT + UPDATE)
-orasql-gen gen script USUARIO --related USUARIOROL --clipboard
+orasql-gen gen script CLIENTES --related PEDIDOS --clipboard
 
 # 3. Pegar en tu cliente SQL y completar los valores
 
@@ -159,7 +199,7 @@ orasql-gen profile save QA
 
 # Cambiar entre ambientes en segundos
 orasql-gen profile use QA
-orasql-gen gen insert USUARIO --clipboard
+orasql-gen gen insert CLIENTES --clipboard
 
 orasql-gen profile use DEV
 ```
@@ -198,49 +238,49 @@ cp .orasql.example .orasql
 
 ### Inspeccionar estructura de una tabla
 ```bash
-orasql-gen inspect USUARIO
+orasql-gen inspect CLIENTES
 ```
 
 ### Generar INSERT
 ```bash
 # Template con placeholders
-orasql-gen gen insert USUARIO
+orasql-gen gen insert CLIENTES
 
 # Con tablas relacionadas (ordenadas por FK automáticamente)
-orasql-gen gen insert USUARIO --related USUARIOROL
-orasql-gen gen insert USUARIO --related USUARIOROL,OTRATABLA
+orasql-gen gen insert CLIENTES --related PEDIDOS
+orasql-gen gen insert CLIENTES --related PEDIDOS,DETALLE_PEDIDO
 
 # Modo interactivo (te pide el valor de cada campo)
-orasql-gen gen insert USUARIO --interactive
+orasql-gen gen insert CLIENTES --interactive
 
 # Guardar en archivo
-orasql-gen gen insert USUARIO --output nuevo_usuario.sql
+orasql-gen gen insert CLIENTES --output nuevo_cliente.sql
 
 # Copiar directamente al portapapeles
-orasql-gen gen insert USUARIO --clipboard
-orasql-gen gen insert USUARIO --related USUARIOROL --clipboard
+orasql-gen gen insert CLIENTES --clipboard
+orasql-gen gen insert CLIENTES --related PEDIDOS --clipboard
 ```
 
 ### Generar UPDATE
 ```bash
-orasql-gen gen update USUARIO
-orasql-gen gen update USUARIO --output actualizar_usuario.sql
-orasql-gen gen update USUARIO --clipboard
+orasql-gen gen update CLIENTES
+orasql-gen gen update CLIENTES --output actualizar_cliente.sql
+orasql-gen gen update CLIENTES --clipboard
 ```
 
 ### Generar SELECT con JOINs automáticos
 ```bash
-orasql-gen gen select USUARIO --related USUARIOROL
-orasql-gen gen select USUARIO --related USUARIOROL --clipboard
-orasql-gen gen select USUARIO --related USUARIOROL --output consulta.sql
+orasql-gen gen select CLIENTES --related PEDIDOS
+orasql-gen gen select CLIENTES --related PEDIDOS --clipboard
+orasql-gen gen select CLIENTES --related PEDIDOS --output consulta.sql
 ```
 
 ### Script completo (SELECT + INSERT + UPDATE)
 ```bash
-orasql-gen gen script USUARIO
-orasql-gen gen script USUARIO --related USUARIOROL
-orasql-gen gen script USUARIO --related USUARIOROL --output script.sql
-orasql-gen gen script USUARIO --related USUARIOROL --clipboard
+orasql-gen gen script CLIENTES
+orasql-gen gen script CLIENTES --related PEDIDOS
+orasql-gen gen script CLIENTES --related PEDIDOS --output script.sql
+orasql-gen gen script CLIENTES --related PEDIDOS --clipboard
 ```
 
 > **Tip:** La opción `--clipboard` está disponible en todos los comandos de generación (`insert`, `update`, `select`, `script`) y copia el SQL directamente al portapapeles, listo para pegar en tu cliente SQL.
@@ -248,7 +288,7 @@ orasql-gen gen script USUARIO --related USUARIOROL --clipboard
 ### Descubrir schemas y tablas
 ```bash
 orasql-gen schemas
-orasql-gen schemas --tabla USUARIO
+orasql-gen schemas --tabla CLIENTES
 ```
 
 ### Historial de queries generados
