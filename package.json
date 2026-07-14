@@ -6,11 +6,18 @@
   "bin": {
     "orasql-gen": "dist/index.js"
   },
+  "files": [
+    "dist/",
+    "README.md",
+    "LICENSE",
+    ".orasql.example"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "ts-node src/index.ts",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "keywords": [
     "oracle",
@@ -19,10 +26,24 @@
     "generator",
     "insert",
     "oracle12",
-    "database"
+    "oracledb",
+    "database",
+    "sql-generator",
+    "developer-tools"
   ],
-  "author": "",
+  "author": "Jaime De Leon <jaime274@yahoo.com.mx>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jaime374/orasql-gen.git"
+  },
+  "homepage": "https://github.com/jaime374/orasql-gen#readme",
+  "bugs": {
+    "url": "https://github.com/jaime374/orasql-gen/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "type": "commonjs",
   "dependencies": {
     "chalk": "^5.6.2",
