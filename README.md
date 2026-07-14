@@ -44,32 +44,44 @@ orasql-gen inspect USUARIO
 # Template con placeholders
 orasql-gen gen insert USUARIO
 
-# Con tablas relacionadas (ordenadas por FK)
+# Con tablas relacionadas (ordenadas por FK automáticamente)
 orasql-gen gen insert USUARIO --related USUARIOROL
+orasql-gen gen insert USUARIO --related USUARIOROL,OTRATABLA
 
 # Modo interactivo (te pide el valor de cada campo)
 orasql-gen gen insert USUARIO --interactive
 
-# Guardar en archivo o copiar al portapapeles
+# Guardar en archivo
 orasql-gen gen insert USUARIO --output nuevo_usuario.sql
+
+# Copiar directamente al portapapeles
 orasql-gen gen insert USUARIO --clipboard
+orasql-gen gen insert USUARIO --related USUARIOROL --clipboard
 ```
 
 ### Generar UPDATE
 ```bash
 orasql-gen gen update USUARIO
+orasql-gen gen update USUARIO --output actualizar_usuario.sql
 orasql-gen gen update USUARIO --clipboard
 ```
 
 ### Generar SELECT con JOINs automáticos
 ```bash
 orasql-gen gen select USUARIO --related USUARIOROL
+orasql-gen gen select USUARIO --related USUARIOROL --clipboard
+orasql-gen gen select USUARIO --related USUARIOROL --output consulta.sql
 ```
 
 ### Script completo (SELECT + INSERT + UPDATE)
 ```bash
+orasql-gen gen script USUARIO
+orasql-gen gen script USUARIO --related USUARIOROL
 orasql-gen gen script USUARIO --related USUARIOROL --output script.sql
+orasql-gen gen script USUARIO --related USUARIOROL --clipboard
 ```
+
+> **Tip:** La opción `--clipboard` está disponible en todos los comandos de generación (`insert`, `update`, `select`, `script`) y copia el SQL directamente al portapapeles, listo para pegar en tu cliente SQL.
 
 ### Descubrir schemas y tablas
 ```bash

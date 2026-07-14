@@ -26,7 +26,8 @@ export function registerGen(program: Command): void {
     .option('-o, --output <archivo>', 'Guardar el resultado en un archivo .sql')
     .option('-r, --related <tablas>', 'Tablas relacionadas separadas por coma (ej: USUARIOROL,OTRATABLA)')
     .option('-i, --interactive', 'Modo interactivo: pide el valor de cada campo')
-    .action(async (tabla: string, options: { schema?: string; output?: string; related?: string; interactive?: boolean }) => {
+    .option('--clipboard', 'Copiar el SQL al portapapeles')
+    .action(async (tabla: string, options: { schema?: string; output?: string; related?: string; interactive?: boolean; clipboard?: boolean }) => {
       let connection;
       try {
         const config = loadConfig();
@@ -82,7 +83,7 @@ export function registerGen(program: Command): void {
           const outputPath = path.resolve(process.cwd(), options.output);
           fs.writeFileSync(outputPath, sql, 'utf-8');
           console.log(chalk.green(`\n✓ INSERT(s) guardado(s) en: ${outputPath}\n`));
-        } else if ((options as any).clipboard) {
+        } else if (options.clipboard) {
           copyToClipboard(sql);
           console.log(chalk.green('\n✓ SQL copiado al portapapeles.\n'));
         } else {
@@ -110,7 +111,8 @@ export function registerGen(program: Command): void {
     .option('-s, --schema <schema>', 'Schema a usar (sobreescribe el del archivo .orasql)')
     .option('-o, --output <archivo>', 'Guardar el resultado en un archivo .sql')
     .option('-r, --related <tablas>', 'Tablas adicionales para incluir en los JOINs')
-    .action(async (tabla: string, options: { schema?: string; output?: string; related?: string }) => {
+    .option('--clipboard', 'Copiar el SQL al portapapeles')
+    .action(async (tabla: string, options: { schema?: string; output?: string; related?: string; clipboard?: boolean }) => {
       let connection;
       try {
         const config = loadConfig();
@@ -145,7 +147,7 @@ export function registerGen(program: Command): void {
           const outputPath = path.resolve(process.cwd(), options.output);
           fs.writeFileSync(outputPath, sql, 'utf-8');
           console.log(chalk.green(`\n✓ SELECT guardado en: ${outputPath}\n`));
-        } else if ((options as any).clipboard) {
+        } else if (options.clipboard) {
           copyToClipboard(sql);
           console.log(chalk.green('\n✓ SQL copiado al portapapeles.\n'));
         } else {

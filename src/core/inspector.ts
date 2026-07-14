@@ -21,16 +21,32 @@ export interface TableInfo {
   columns: ColumnInfo[];
 }
 
+/**
+ * Busca en qué schemas está disponible una tabla.
+ * Retorna lista de owners (schemas) que tienen esa tabla.
+ */
+export async function findTableOwners(
+  connection: Connection,
+  tableName: string
+): Promise<string[]> {
+  const result = await connection.execute<any[]>(
+    `SELECT OWNER FROM ALL_TABLES WHERE TABLE_NAME = :tbl ORDER BY OWNER`,
+    { tbl: tableName.toUpperCase() },
+    { outFormat: oracledb.OUT_FORMAT_OBJECT }
+  );
+  return (result.rows || []).map((r: any) => r.OWNER as string);
+}
+
 export async function inspectTable(
   connection: Connection,
   tableName: string,
   schema: string
 ): Promise<TableInfo> {
   const upperTable = tableName.toUpperCase();
-  const upperSchema = schema.toUpperCase();
+  let upperSchema = schema.toUpperCase();
 
   // 1. Obtener columnas de la tabla
-  const colResult = await connection.execute<any[]>(
+  let colResult = await connection.execute<any[]>(
     `SELECT
        col.COLUMN_NAME,
        col.DATA_TYPE,
@@ -48,8 +64,42 @@ export async function inspectTable(
     { outFormat: oracledb.OUT_FORMAT_OBJECT }
   );
 
+  // Auto-discovery: si no se encontró en el schema por defecto, buscar en otros schemas
   if (!colResult.rows || colResult.rows.length === 0) {
-    throw new Error(`Tabla "${upperTable}" no encontrada en el schema "${upperSchema}".`);
+    const owners = await findTableOwners(connection, upperTable);
+
+    if (owners.length === 0) {
+      throw new Error(`Tabla "${upperTable}" no encontrada en ningún schema accesible.`);
+    }
+    if (owners.length > 1) {
+      throw new Error(
+        `Tabla "${upperTable}" encontrada en múltiples schemas: ${owners.join(', ')}.\n` +
+        `Especifica el schema con: --schema <nombre>\n` +
+        `Ejemplo: --schema ${owners[0]}`
+      );
+    }
+
+    // Encontrada en exactamente un schema → usarlo automáticamente
+    upperSchema = owners[0];
+    console.log(`  ℹ️  Tabla encontrada en schema: ${upperSchema}`);
+
+    colResult = await connection.execute<any[]>(
+      `SELECT
+         col.COLUMN_NAME,
+         col.DATA_TYPE,
+         col.NULLABLE,
+         col.DATA_DEFAULT,
+         col.DATA_LENGTH,
+         col.DATA_PRECISION,
+         col.DATA_SCALE,
+         col.COLUMN_ID
+       FROM ALL_TAB_COLUMNS col
+       WHERE col.OWNER = :schema
+         AND col.TABLE_NAME = :tbl
+       ORDER BY col.COLUMN_ID`,
+      { schema: upperSchema, tbl: upperTable },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
   }
 
   // 2. Obtener Primary Keys

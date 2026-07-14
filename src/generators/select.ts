@@ -15,24 +15,27 @@ export function generateSelect(table: TableInfo, relatedTables: TableInfo[] = []
     }
   }
 
-  // JOINs: detectar por FKs
+  // JOINs: cada tabla relacionada se agrega con JOIN.
+  // La condición se determina por la FK que esa tabla tenga hacia alguna tabla del conjunto.
   const joins: string[] = [];
-  for (const t of allTables) {
-    const a = alias.get(t.name)!;
-    for (const col of t.columns) {
-      if (col.isForeignKey && col.referencedTable) {
-        const refAlias = alias.get(col.referencedTable);
-        if (refAlias && col.referencedColumn) {
-          joins.push(
-            `JOIN ${t.schema}.${col.referencedTable} ${refAlias} ON ${a}.${col.name} = ${refAlias}.${col.referencedColumn}`
-          );
-        }
-      }
+  for (const relTable of relatedTables) {
+    const relAlias = alias.get(relTable.name)!;
+
+    // Buscar FK en la tabla relacionada que apunte a alguna tabla del conjunto
+    const fkCol = relTable.columns.find(
+      (c) => c.isForeignKey && c.referencedTable && alias.has(c.referencedTable)
+    );
+
+    if (fkCol && fkCol.referencedTable && fkCol.referencedColumn) {
+      const refAlias = alias.get(fkCol.referencedTable)!;
+      joins.push(
+        `JOIN ${relTable.schema}.${relTable.name} ${relAlias} ON ${relAlias}.${fkCol.name} = ${refAlias}.${fkCol.referencedColumn}`
+      );
+    } else {
+      // Sin FK detectada, agregar JOIN con placeholder
+      joins.push(`JOIN ${relTable.schema}.${relTable.name} ${relAlias} ON /* condición de join */`);
     }
   }
-
-  // Quitar JOINs duplicados
-  const uniqueJoins = [...new Set(joins)];
 
   // WHERE por PK de la tabla principal
   const pkCol = table.columns.find((c) => c.isPrimaryKey);
@@ -43,7 +46,7 @@ export function generateSelect(table: TableInfo, relatedTables: TableInfo[] = []
   let sql = `-- SELECT generado para ${table.schema}.${table.name}\n`;
   sql += `SELECT\n${columns.join(',\n')}\n`;
   sql += `FROM ${table.schema}.${table.name} ${mainAlias}\n`;
-  if (uniqueJoins.length > 0) sql += uniqueJoins.join('\n') + '\n';
+  if (joins.length > 0) sql += joins.join('\n') + '\n';
   sql += `${whereClause};\n`;
 
   return sql;
